@@ -1,0 +1,46 @@
+<!-- Form Login Admin -->
+<div id="admin-login-box" style="max-width: 320px; margin: 40px auto; padding: 20px; border: 1px solid #ccc; border-radius: 8px; font-family: sans-serif;">
+  <h3>Login Admin</h3>
+  <input type="text" id="username" placeholder="Username" style="width: 100%; padding: 8px; margin-bottom: 10px; box-sizing: border-box;">
+  <input type="password" id="password" placeholder="Password" style="width: 100%; padding: 8px; margin-bottom: 10px; box-sizing: border-box;">
+  <button onclick="cekLoginAdmin()" style="width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer;">
+    Masuk
+  </button>
+  <p id="login-error" style="color: red; font-size: 14px; display: none; margin-top: 10px;">Username atau password salah!</p>
+</div>
+
+<!-- Konten Dashboard Admin (Tersembunyi sebelum login) -->
+<div id="admin-dashboard" style="display: none;">
+  <!-- Letakkan semua elemen & fitur tab Admin di dalam div ini -->
+  <h2>Dashboard Admin Aktif</h2>
+  <button onclick="logoutAdmin()">Keluar</button>
+</div>
+
+<script>
+  // Cek apakah sudah login sebelumnya di sesi browser ini
+  if (sessionStorage.getItem("isAdmin") === "true") {
+    tampilkanDashboard();
+  }
+
+  function cekLoginAdmin() {
+    const user = document.getElementById("username").value;
+    const pass = document.getElementById("password").value;
+
+    if (user === "zixsei" && pass === "zixsei") {
+      sessionStorage.setItem("isAdmin", "true");
+      tampilkanDashboard();
+    } else {
+      document.getElementById("login-error").style.display = "block";
+    }
+  }
+
+  function tampilkanDashboard() {
+    document.getElementById("admin-login-box").style.display = "none";
+    document.getElementById("admin-dashboard").style.display = "block";
+  }
+
+  function logoutAdmin() {
+    sessionStorage.removeItem("isAdmin");
+    location.reload();
+  }
+</script>
