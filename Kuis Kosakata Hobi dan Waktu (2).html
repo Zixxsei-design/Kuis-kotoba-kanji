@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kuis Kosakata Hobi dan Waktu</title>
+<meta name="claude:search" content="Ada peran admin dan member: member melihat riwayat sendiri, admin melihat soal yang salah dari semua member. Kuis kosakata bahasa Jepang tentang hobi, olahraga, hari, dan waktu dengan 22 soal pilihan ganda, satu soal per slide. Kamu memilih arti kata atau tulisan Jepangnya, lalu langsung melihat benar atau salah. Tampilan biru bersih, mirip kuis di situs belajar seperti Quizizz atau Kahoot.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#EEF4FD;--card:#fff;--ink:#102A56;--sub:#51668A;--blue:#1E6FD9;--navy:#0B3D91;--line:#C9DAF3;--ok:#14804A;--okbg:#DDF5E8;--no:#B3261E;--nobg:#FCE3E1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1730;--card:#112448;--ink:#E6EEFB;--sub:#9DB2D6;--blue:#4C97F5;--navy:#7DB2FA;--line:#27457C;--ok:#59D69A;--okbg:#0F3A2A;--no:#FF8D85;--nobg:#4A1B1A}}
+:root[data-theme="dark"]{--bg:#0A1730;--card:#112448;--ink:#E6EEFB;--sub:#9DB2D6;--blue:#4C97F5;--navy:#7DB2FA;--line:#27457C;--ok:#59D69A;--okbg:#0F3A2A;--no:#FF8D85;--nobg:#4A1B1A}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:20px 14px}
+main{width:100%;max-width:560px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:14px;color:var(--sub)}
+.bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 20px;text-align:center}
+.q{font-size:14px;color:var(--sub);margin:0 0 8px}
+.word{font-size:clamp(48px,16vw,80px);line-height:1.15;font-weight:700;color:var(--navy);margin:6px 0}
+.read{font-size:18px;color:var(--blue);margin:0 0 4px;min-height:1.4em}
+.opts{display:grid;gap:10px;margin-top:20px}
+.opt{font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt:focus-visible,.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.no{border-color:var(--no);background:var(--nobg)}
+.opt:disabled{cursor:default}
+.fb{min-height:26px;margin:14px 0 0;font-weight:700}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--no)}
+.btn{font:inherit;font-weight:700;font-size:17px;background:var(--blue);color:#fff;border:0;border-radius:12px;padding:13px 28px;cursor:pointer;margin-top:14px}
+.btn[hidden]{display:none}
+.score{font-size:64px;font-weight:700;color:var(--navy);margin:8px 0}
+.rev{text-align:left;margin:18px 0 0;padding:0;list-style:none;font-size:15px}
+.rev li{padding:8px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}.sum div{border-radius:12px;padding:12px;font-weight:700}.sum b{display:block;font-size:32px}.sum .a{background:var(--okbg);color:var(--ok)}.sum .b{background:var(--nobg);color:var(--no)}.sec{text-align:left;font-weight:700;margin:22px 0 4px}.sec.a{color:var(--ok)}.sec.b{color:var(--no)}.rev small{color:var(--sub)}.rev li{align-items:center}
+.rev .r{color:var(--ok)}
+.tabs{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.tab{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}.tab.on{background:var(--blue);border-color:var(--blue);color:#fff}.tab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}.role{margin-left:auto;font-size:13px;color:var(--sub)}#pane{text-align:left}#pane[hidden]{display:none}.sum.t3{grid-template-columns:repeat(3,1fr)}.sum .n{background:var(--bg);color:var(--navy);border:1px solid var(--line)}details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:700}summary small{font-weight:400;color:var(--sub);margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+<div class="tabs" id="tabs"></div>
+<div class="top" id="top"><span id="cnt">1 / 22</span><div class="bar"><i id="fill"></i></div><span id="pts">0 benar</span></div>
+<section class="card" id="stage" aria-live="polite"></section>
+<section class="card" id="pane" hidden></section>
+</main>
+<script>
+var W=[["趣味","しゅみ","hobi"],["スポーツ","スポーツ","olahraga"],["サッカー","サッカー","sepak bola"],["テニス","テニス","tenis"],["泳ぎます","およぎます","berenang"],["見ます","みます","nonton"],["音楽","おんがく","musik"],["読みます","よみます","membaca"],["散歩します","さんぽします","jalan-jalan"],["料理します","りょうりします","memasak"],["夕方","ゆうがた","sore"],["昼","ひる","siang"],["先週","せんしゅう","minggu lalu"],["去年","きょねん","tahun lalu"],["毎週","まいしゅう","setiap minggu"],["月曜日","げつようび","Senin"],["火曜日","かようび","Selasa"],["水曜日","すいようび","Rabu"],["木曜日","もくようび","Kamis"],["金曜日","きんようび","Jumat"],["土曜日","どようび","Sabtu"],["日曜日","にちようび","Minggu"]];var N=W.length;
+
+function sh(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var qs,i,score,wrong,right,stage=document.getElementById("stage");
+function start(){qs=sh(W).map(function(w,n){var rev=n%2===1;var others=sh(W.filter(function(x){return x!==w})).slice(0,3);var opts=sh([w].concat(others)).map(function(x){return{t:rev?x[0]+"（"+x[1]+"）":x[2],ok:x===w}});return{w:w,rev:rev,opts:opts}});i=0;score=0;wrong=[];right=[];show()}
+function bar(){document.getElementById("cnt").textContent=Math.min(i+1,N)+" / "+N;document.getElementById("fill").style.width=(i/N*100)+"%";document.getElementById("pts").textContent=score+" benar"}
+function show(){bar();var q=qs[i],w=q.w;stage.innerHTML="";
+var p=document.createElement("p");p.className="q";p.textContent=q.rev?"Apa bahasa Jepangnya?":"Apa arti kata ini?";stage.appendChild(p);
+var d=document.createElement("div");d.className="word";d.textContent=q.rev?w[2]:w[0];if(q.rev)d.style.fontSize="clamp(34px,10vw,52px)";stage.appendChild(d);
+var r=document.createElement("p");r.className="read";r.textContent=q.rev?"":w[1];stage.appendChild(r);
+var o=document.createElement("div");o.className="opts";stage.appendChild(o);
+var fb=document.createElement("p");fb.className="fb";stage.appendChild(fb);
+var nx=document.createElement("button");nx.className="btn";nx.hidden=true;nx.textContent=i===N-1?"Lihat hasil":"Soal berikutnya";stage.appendChild(nx);
+q.opts.forEach(function(op){var b=document.createElement("button");b.className="opt";b.textContent=op.t;b.onclick=function(){
+[].forEach.call(o.children,function(c,k){c.disabled=true;if(q.opts[k].ok)c.classList.add("ok")});
+if(op.ok){score++;right.push(w);fb.className="fb ok";fb.textContent="Benar!"}else{b.classList.add("no");wrong.push({w:w,pick:b.textContent});fb.className="fb no";fb.textContent="Kurang tepat. Jawabannya: "+(q.rev?w[0]+"（"+w[1]+"）":w[2])}
+document.getElementById("pts").textContent=score+" benar";nx.hidden=false;nx.focus()};o.appendChild(b)});
+nx.onclick=function(){i++;if(i<N)show();else end()}}
+function end(){i=N;bar();var msg=score>=N-2?"Luar biasa!":score>=N*0.7?"Bagus sekali!":score>=N/2?"Lumayan, terus berlatih.":"Ayo ulangi, pasti bisa.";
+var h="<p class=\"q\">Skor kamu</p><div class=\"score\">"+score+" / "+N+"</div><p>"+msg+"</p>";
+var sec=function(t,cls,arr,f){return arr.length?"<p class=\"sec "+cls+"\">"+t+" ("+arr.length+")</p><ul class=\"rev\">"+arr.map(f).join("")+"</ul>":""};
+h+="<div class=\"sum\"><div class=\"a\"><b>"+score+"</b>Benar</div><div class=\"b\"><b>"+wrong.length+"</b>Salah</div></div>";
+h+=sec("Kotoba yang salah","b",wrong,function(x){var w=x.w;return"<li><span><b>"+w[0]+"</b>（"+w[1]+"）<br><small>Jawabanmu: "+x.pick+"</small></span><span class=\"r\">"+w[2]+"</span></li>"});
+h+=sec("Kotoba yang benar","a",right,function(w){return"<li><span><b>"+w[0]+"</b>（"+w[1]+"）</span><span class=\"r\">"+w[2]+"</span></li>"});
+h+="<p class=\"q\" id=\"sv\"></p><button class=\"btn\" id=\"again\">Main lagi</button>";stage.innerHTML=h;document.getElementById("again").onclick=start;save()}
+start();
+var db=null,usr=null,uid=null,adm=false,view="quiz";
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function fmt(t){try{return new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
+function wordLine(w,extra){var a=el("span");a.appendChild(el("b",null,w[0]));a.appendChild(document.createTextNode("（"+w[1]+"）"));if(extra){a.appendChild(el("br"));a.appendChild(el("small",null,extra))}return a}
+function nav(){var t=document.getElementById("tabs");t.textContent="";
+var tabs=[["quiz","Kuis"]];if(db&&uid)tabs.push(["me","Riwayatku"]);if(adm&&db)tabs.push(["admin","Admin"]);
+tabs.forEach(function(x){var b=el("button","tab"+(view===x[0]?" on":""),x[1]);b.onclick=function(){go(x[0])};t.appendChild(b)});
+t.appendChild(el("span","role",db&&uid?(adm?"Peran: Admin":"Peran: Member"):"Tamu: hasil tidak tersimpan"))}
+function go(v){view=v;nav();var q=v==="quiz";document.getElementById("top").hidden=!q;document.getElementById("stage").hidden=!q;var p=document.getElementById("pane");p.hidden=q;if(v==="me")mine();if(v==="admin")loadAdmin()}
+async function init(){if(!(window.claude&&claude.use)){nav();return}
+try{usr=await claude.use("user");if(usr){uid=await usr.id();adm=!!(await usr.canEdit())||!!(await usr.isOwner())}}catch(e){}
+try{db=await claude.use("db")}catch(e){}
+nav()}
+async function save(){var sv=document.getElementById("sv");
+if(!db||!uid){if(sv)sv.textContent="Hasil kali ini tidak tersimpan karena kamu belum masuk.";return}
+try{var ref=db.collection("data/users/"+uid).doc("quiz");var s=await ref.get();
+var x=s.exists?JSON.parse(JSON.stringify(s.data())):{runs:0,ss:0,sn:0,w:{},r:{},recent:[]};
+x.w=x.w||{};x.r=x.r||{};x.recent=x.recent||[];var xs=[];
+wrong.forEach(function(q){var k=W.indexOf(q.w);xs.push(k);x.w[k]=(x.w[k]||0)+1});
+right.forEach(function(w){var k=W.indexOf(w);x.r[k]=(x.r[k]||0)+1});
+x.runs++;x.ss+=score;x.sn+=N;x.last=Date.now();x.recent.push({t:x.last,s:score,n:N,x:xs});x.recent=x.recent.slice(-10);
+await ref.set(x);await db.collection("stats").doc(uid).set(x);
+if(sv)sv.textContent="Hasil tersimpan."}
+catch(e){if(sv)sv.textContent="Hasil tidak tersimpan. Akses kamu mungkin hanya untuk melihat."}}
+function detail(x){var d=el("div");
+d.appendChild(el("p","q","Percobaan "+x.runs+" · rata-rata "+Math.round(100*x.ss/Math.max(1,x.sn))+"% · terakhir "+fmt(x.last)));
+var ids=Object.keys(x.w||{}).sort(function(a,b){return x.w[b]-x.w[a]});
+d.appendChild(el("p","sec b","Soal yang pernah salah ("+ids.length+")"));
+var u=el("ul","rev");ids.forEach(function(k){var w=W[k];if(!w)return;var li=el("li");li.appendChild(wordLine(w,"salah "+x.w[k]+"× · benar "+((x.r||{})[k]||0)+"×"));li.appendChild(el("span","r",w[2]));u.appendChild(li)});
+if(!ids.length)u.appendChild(el("li",null,"Belum ada jawaban salah."));d.appendChild(u);
+d.appendChild(el("p","sec a","Percobaan terakhir"));
+var v=el("ul","rev");(x.recent||[]).slice().reverse().forEach(function(t){v.appendChild(el("li",null,fmt(t.t)+" — "+t.s+" / "+t.n))});d.appendChild(v);return d}
+async function mine(){var box=document.getElementById("pane");box.textContent="Memuat riwayat…";
+try{var s=await db.collection("data/users/"+uid).doc("quiz").get();box.textContent="";
+box.appendChild(el("p","sec a","Riwayatku"));
+if(!s.exists){box.appendChild(el("p","q","Belum ada riwayat. Selesaikan satu kuis dulu."));return}
+box.appendChild(detail(s.data()))}catch(e){box.textContent="Riwayat tidak bisa dimuat. Coba lagi nanti."}}
+async function loadAdmin(){var box=document.getElementById("pane");box.textContent="Memuat data member…";
+try{var snap=await db.collection("stats").get();
+var rows=snap.docs.map(function(d){var x=JSON.parse(JSON.stringify(d.data()));x.id=d.id;return x});
+var ps={};try{ps=await usr.profiles(rows.map(function(r){return r.id}))}catch(e){}
+box.textContent="";box.appendChild(el("p","sec a","Dashboard admin"));
+if(!rows.length){box.appendChild(el("p","q","Belum ada member yang menyelesaikan kuis."));return}
+var runs=0,ss=0,sn=0,gw={},gr={};
+rows.forEach(function(x){runs+=x.runs;ss+=x.ss;sn+=x.sn;for(var k in x.w)gw[k]=(gw[k]||0)+x.w[k];for(var k in x.r)gr[k]=(gr[k]||0)+x.r[k]});
+var sm=el("div","sum t3");[[rows.length,"Member"],[runs,"Percobaan"],[Math.round(100*ss/Math.max(1,sn))+"%","Rata-rata"]].forEach(function(a){var c=el("div","n");c.appendChild(el("b",null,a[0]));c.appendChild(document.createTextNode(a[1]));sm.appendChild(c)});box.appendChild(sm);
+var ids=Object.keys(gw).sort(function(a,b){return gw[b]-gw[a]}).slice(0,10);
+box.appendChild(el("p","sec b","Soal paling sering salah (semua member)"));
+var u=el("ul","rev");ids.forEach(function(k){var w=W[k];if(!w)return;var li=el("li");li.appendChild(wordLine(w,"salah "+gw[k]+"× dari "+(gw[k]+(gr[k]||0))+" jawaban"));li.appendChild(el("span","r",w[2]));u.appendChild(li)});
+if(!ids.length)u.appendChild(el("li",null,"Belum ada jawaban salah."));box.appendChild(u);
+box.appendChild(el("p","sec a","Per member"));
+rows.sort(function(a,b){return(b.last||0)-(a.last||0)}).forEach(function(x){var d=el("details");var sm2=el("summary",null,(ps[x.id]&&ps[x.id].name)||"Member "+String(x.id).slice(-4));sm2.appendChild(el("small",null,x.runs+"× · "+Math.round(100*x.ss/Math.max(1,x.sn))+"%"));d.appendChild(sm2);d.appendChild(detail(x));box.appendChild(d)})}
+catch(e){box.textContent="Data tidak bisa dimuat. Pastikan kamu admin lalu buka ulang halaman."}}
+init();
+</script>
+</body>
+</html>
