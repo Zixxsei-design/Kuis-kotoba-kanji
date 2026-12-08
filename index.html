@@ -93,6 +93,9 @@ summary small{font-weight:400;color:var(--sub)}
 .toolbar .inp{flex:1;min-width:160px;padding:8px 11px;font-size:14px}
 .vocab-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);gap:8px;font-size:14px}
 .vocab-actions{display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap}
+.cloud-pill{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:99px;display:inline-flex;align-items:center;gap:5px}
+.cloud-pill.on{background:var(--okbg);color:var(--ok)}
+.cloud-pill.off{background:var(--warnbg);color:var(--warn)}
 [hidden]{display:none !important}
 </style>
 </head>
@@ -106,6 +109,7 @@ summary small{font-weight:400;color:var(--sub)}
     <div id="home-landing">
       <h1>Kuis Kotoba &amp; Kanji</h1>
       <p class="sub">Latihan kosakata bahasa Jepang tema hobi, olahraga, hari, dan waktu. Masuk untuk menyimpan riwayat belajar kamu.</p>
+      <div style="margin-bottom:14px"><span id="home-cloud-status" class="cloud-pill off">Mode Lokal</span></div>
       <button class="btn full" id="btn-go-login">Masuk (Login)</button>
       <button class="btn sec full" id="btn-go-register">Buat Akun Baru</button>
       <button class="btn ghost full" id="btn-go-guest">Main sebagai Tamu</button>
@@ -153,6 +157,42 @@ summary small{font-weight:400;color:var(--sub)}
 
 <script>
 /* ==========================================================================
+   0. KONFIGURASI SUPABASE CLOUD
+   Ganti `url` dengan Project URL Supabase kamu (https://xxxx.supabase.co).
+   ========================================================================== */
+const SUPABASE_CONFIG = {
+  url: "https://GANTI_DENGAN_PROJECT_REF_KAMU.supabase.co",
+  key: "sb_publishable_yovgtkBLvh9pQZU3qGGdUA_czM__4fW",
+  rowId: "main"
+};
+
+function hasSupabase() {
+  return Boolean(
+    SUPABASE_CONFIG.url &&
+    !SUPABASE_CONFIG.url.includes("GANTI_DENGAN_PROJECT_REF_KAMU") &&
+    SUPABASE_CONFIG.key
+  );
+}
+
+async function sbRequest(path, options = {}) {
+  const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${path}`, {
+    ...options,
+    headers: {
+      "apikey": SUPABASE_CONFIG.key,
+      "Authorization": `Bearer ${SUPABASE_CONFIG.key}`,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Supabase (${res.status}): ${errText}`);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+/* ==========================================================================
    1. DATA BAWAAN & KONFIGURASI AWAL
    ========================================================================== */
 const DEFAULT_WORDS = [
@@ -186,11 +226,22 @@ const SEED_ADMINS = [
 ];
 
 /* ==========================================================================
-   2. LAPISAN DATABASE DENGAN CACHE & MIGRASI AMAN
+   2. LAPISAN DATABASE (SUPABASE CLOUD + CACHE & FALLBACK LOKAL)
    ========================================================================== */
 const DB = {
   KEY: "kotoba_app_v1",
   _cache: null,
+  cloudConnected: false,
+  lastSyncError: "",
+
+  _defaultData() {
+    return {
+      users: SEED_ADMINS.map(u => ({ ...u })),
+      stats: {},
+      words: DEFAULT_WORDS.slice(),
+      settings: { adminPin: "1234", quizLimit: 0, timePerQuestion: 0 }
+    };
+  },
 
   _ensureSeed(data) {
     let changed = false;
@@ -216,30 +267,18 @@ const DB = {
     return changed;
   },
 
-  _load() {
-    if (this._cache) return this._cache;
+  _loadLocal() {
     let data;
     try {
       const raw = localStorage.getItem(this.KEY);
-      data = raw ? JSON.parse(raw) : {
-        users: SEED_ADMINS.map(u => ({ ...u })),
-        stats: {},
-        words: DEFAULT_WORDS.slice(),
-        settings: { adminPin: "1234", quizLimit: 0, timePerQuestion: 0 }
-      };
+      data = raw ? JSON.parse(raw) : this._defaultData();
     } catch (_) {
-      data = {
-        users: SEED_ADMINS.map(u => ({ ...u })),
-        stats: {},
-        words: DEFAULT_WORDS.slice(),
-        settings: { adminPin: "1234", quizLimit: 0, timePerQuestion: 0 }
-      };
+      data = this._defaultData();
     }
     if (this._ensureSeed(data)) {
       this._writeStorage(data);
     }
-    this._cache = data;
-    return this._cache;
+    return data;
   },
 
   _writeStorage(data) {
@@ -250,12 +289,75 @@ const DB = {
     }
   },
 
+  async _writeCloud(data) {
+    if (!hasSupabase()) return false;
+    await sbRequest("app_state?on_conflict=id", {
+      method: "POST",
+      headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify([{
+        id: SUPABASE_CONFIG.rowId,
+        payload: data,
+        updated_at: new Date().toISOString()
+      }])
+    });
+    this.cloudConnected = true;
+    this.lastSyncError = "";
+    return true;
+  },
+
+  async syncFromCloud() {
+    const localData = this._loadLocal();
+    if (!hasSupabase()) {
+      this.cloudConnected = false;
+      this.lastSyncError = "Project URL Supabase belum diatur.";
+      this._cache = localData;
+      return this._cache;
+    }
+    try {
+      const rows = await sbRequest(`app_state?id=eq.${encodeURIComponent(SUPABASE_CONFIG.rowId)}&select=payload`);
+      if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+        const cloudData = rows[0].payload;
+        if (this._ensureSeed(cloudData)) {
+          await this._writeCloud(cloudData);
+        }
+        this.cloudConnected = true;
+        this.lastSyncError = "";
+        this._cache = cloudData;
+        this._writeStorage(cloudData);
+        return this._cache;
+      }
+      await this._writeCloud(localData);
+      this._cache = localData;
+      return this._cache;
+    } catch (err) {
+      this.cloudConnected = false;
+      this.lastSyncError = err.message || "Gagal terhubung ke Supabase.";
+      console.warn("Sinkronisasi Supabase gagal, menggunakan cache lokal:", err);
+      this._cache = localData;
+      return this._cache;
+    }
+  },
+
+  _load() {
+    if (this._cache) return this._cache;
+    this._cache = this._loadLocal();
+    return this._cache;
+  },
+
   _save(data) {
     this._cache = data;
     this._writeStorage(data);
+    if (hasSupabase()) {
+      this._writeCloud(data).catch(err => {
+        this.cloudConnected = false;
+        this.lastSyncError = err.message || "Gagal menulis ke Supabase.";
+        console.warn("Gagal menyimpan ke Supabase:", err);
+      });
+    }
   },
 
   async login(username, pass) {
+    if (hasSupabase()) await this.syncFromCloud();
     const d = this._load();
     const cleanUser = String(username || "").trim().toLowerCase();
     const u = d.users.find(x => x.username.toLowerCase() === cleanUser && x.pass === pass);
@@ -264,6 +366,7 @@ const DB = {
   },
 
   async register({ name, username, pass, pin }) {
+    if (hasSupabase()) await this.syncFromCloud();
     const d = this._load();
     const cleanUser = String(username || "").trim().toLowerCase();
     if (cleanUser.length < 3) throw new Error("Username minimal 3 karakter.");
@@ -411,6 +514,18 @@ function isAdmin() {
   return Boolean(currentUser && currentUser.role === "admin");
 }
 
+function updateCloudBadge() {
+  const badge = document.getElementById("home-cloud-status");
+  if (!badge) return;
+  if (DB.cloudConnected) {
+    badge.className = "cloud-pill on";
+    badge.textContent = "☁ Supabase Cloud Terhubung";
+  } else {
+    badge.className = "cloud-pill off";
+    badge.textContent = hasSupabase() ? "⚠ Cache Lokal (Offline/Cek URL)" : "💻 Mode Lokal (Atur URL Supabase)";
+  }
+}
+
 /* ==========================================================================
    4. AUTHENTICATION & NAVIGATION
    ========================================================================== */
@@ -430,6 +545,7 @@ function showAuthForm(mode) {
   msg.hidden = true;
 
   if (mode === "landing") {
+    updateCloudBadge();
     landing.hidden = false;
     form.hidden = true;
     return;
@@ -696,7 +812,9 @@ async function finishQuiz() {
       wrongIds: quizState.wrong.map(x => x.w.id),
       rightIds: quizState.right.map(w => w.id)
     });
-    stEl.textContent = "Hasil berhasil disimpan ke riwayat akunmu.";
+    stEl.textContent = DB.cloudConnected
+      ? "Hasil berhasil disimpan ke Supabase Cloud & riwayat akunmu."
+      : "Hasil berhasil disimpan ke riwayat akunmu.";
   }
 }
 
@@ -761,10 +879,18 @@ async function renderAdminPanel() {
   }
 
   const box = document.getElementById("view-admin");
+  const cloudBadgeHtml = DB.cloudConnected
+    ? `<span class="cloud-pill on">☁ Cloud Aktif</span>`
+    : `<span class="cloud-pill off" title="${escapeHtml(DB.lastSyncError)}">💻 Lokal</span>`;
+
   box.innerHTML = `
     <div class="admin-head">
-      <h2 style="margin:0">Panel Admin</h2>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0">Panel Admin</h2>
+        ${cloudBadgeHtml}
+      </div>
       <div class="admin-actions">
+        <button class="btn sm sec" id="btn-sync-cloud">↻ Sync Cloud</button>
         <button class="btn sm sec" id="btn-export-csv">⬇ Unduh CSV</button>
         <button class="btn sm ghost" id="btn-reset-words" title="Kembalikan bank soal ke daftar bawaan">Reset Bank Soal</button>
       </div>
@@ -778,6 +904,10 @@ async function renderAdminPanel() {
     <div id="admin-content"></div>
   `;
 
+  document.getElementById("btn-sync-cloud").onclick = async () => {
+    await DB.syncFromCloud();
+    renderAdminPanel();
+  };
   document.getElementById("btn-export-csv").onclick = exportCSV;
   document.getElementById("btn-reset-words").onclick = resetDefaultWords;
   box.querySelectorAll(".stab").forEach(btn => {
@@ -1183,9 +1313,11 @@ async function exportCSV() {
 /* ==========================================================================
    8. INISIALISASI HALAMAN
    ========================================================================== */
-(function init() {
+(async function init() {
   bindStaticAuthEvents();
-  DB._load();
+  await DB.syncFromCloud();
+  updateCloudBadge();
+
   const savedSession = sessionStorage.getItem("kotoba_session");
   if (savedSession) {
     try {
